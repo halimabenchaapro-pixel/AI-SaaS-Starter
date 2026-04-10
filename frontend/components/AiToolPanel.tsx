@@ -1,0 +1,246 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  FileText,
+  Pencil,
+  Expand,
+  Loader2,
+  Copy,
+  Check,
+  RotateCcw,
+} from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+
+interface AiToolPanelProps {
+  onLimitReached: () => void;
+}
+
+type Action = "summarize" | "rewrite" | "expand";
+type Tone = "professional" | "casual" | "concise";
+
+const actions: { value: Action; label: string; icon: React.ReactNode }[] = [
+  { value: "summarize", label: "Summarize", icon: <FileText className="h-4 w-4" /> },
+  { value: "rewrite", label: "Rewrite", icon: <Pencil className="h-4 w-4" /> },
+  { value: "expand", label: "Expand", icon: <Expand className="h-4 w-4" /> },
+];
+
+export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
+  const [inputText, setInputText] = useState("");
+  const [outputText, setOutputText] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [action, setAction] = useState<Action>("summarize");
+  const [tone, setTone] = useState<Tone | undefined>(undefined);
+  const [copied, setCopied] = useState(false);
+  const queryClient = useQueryClient();
+
+  const handleSubmit = useCallback(async () => {
+    if (!inputText.trim() || isLoading) return;
+
+    setOutputText("");
+    setIsLoading(true);
+
+    try {
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/ai/generate`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ text: inputText, action, tone }),
+        }
+      );
+
+      if (response.status === 429) {
+        onLimitReached();
+        setIsLoading(false);
+        return;
+      }
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        throw new Error(errData?.detail || "Request failed");
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) throw new Error("No reader");
+
+      let fullText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n");
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              if (data.error) {
+                throw new Error(data.error);
+              }
+              if (data.chunk) {
+                fullText += data.chunk;
+                setOutputText(fullText);
+              }
+              if (data.done) {
+                // Refresh usage count
+                queryClient.invalidateQueries({ queryKey: ["usage"] });
+              }
+            } catch {
+              // Skip malformed JSON
+            }
+          }
+        }
+      }
+    } catch (err: any) {
+      setOutputText(err?.message || "An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [inputText, action, tone, isLoading, onLimitReached, queryClient]);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(outputText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleClear = () => {
+    setInputText("");
+    setOutputText("");
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      {/* Input Section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium">Input</h3>
+          <Button variant="ghost" size="sm" onClick={handleClear}>
+            <RotateCcw className="h-3 w-3 mr-1" />
+            Clear
+          </Button>
+        </div>
+        <Textarea
+          placeholder="Paste your text here..."
+          className="min-h-[300px] resize-none"
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+        />
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap gap-2">
+          {actions.map((a) => (
+            <Button
+              key={a.value}
+              variant={action === a.value ? "default" : "outline"}
+              size="sm"
+              onClick={() => setAction(a.value)}
+            >
+              {a.icon}
+              <span className="ml-1">{a.label}</span>
+            </Button>
+          ))}
+        </div>
+
+        {/* Tone Selector */}
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">Tone:</span>
+          <Select
+            value={tone || ""}
+            onValueChange={(v) => setTone(v as Tone || undefined)}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Default" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="professional">Professional</SelectItem>
+              <SelectItem value="casual">Casual</SelectItem>
+              <SelectItem value="concise">Concise</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Submit */}
+        <Button
+          onClick={handleSubmit}
+          disabled={!inputText.trim() || isLoading}
+          className="w-full"
+          size="lg"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Processing...
+            </>
+          ) : (
+            <>
+              {actions.find((a) => a.value === action)?.icon}
+              <span className="ml-2">
+                {actions.find((a) => a.value === action)?.label} Text
+              </span>
+            </>
+          )}
+        </Button>
+      </div>
+
+      {/* Output Section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium">Output</h3>
+          {outputText && (
+            <Button variant="ghost" size="sm" onClick={handleCopy}>
+              {copied ? (
+                <Check className="h-3 w-3 mr-1" />
+              ) : (
+                <Copy className="h-3 w-3 mr-1" />
+              )}
+              {copied ? "Copied!" : "Copy"}
+            </Button>
+          )}
+        </div>
+        <Card className="min-h-[300px]">
+          <CardContent className="p-4">
+            {isLoading && !outputText ? (
+              <div className="space-y-3">
+                <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-full animate-pulse rounded bg-muted" />
+                <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+              </div>
+            ) : outputText ? (
+              <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                {outputText}
+                {isLoading && (
+                  <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5" />
+                )}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                Your AI-transformed text will appear here...
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

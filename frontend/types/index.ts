@@ -1,0 +1,43 @@
+export interface User {
+  id: string;
+  email: string;
+  full_name: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Subscription {
+  plan: "free" | "pro" | "enterprise";
+  status: "active" | "canceled" | "past_due";
+  current_period_end: string | null;
+}
+
+export interface UserWithSubscription extends User {
+  subscription: Subscription | null;
+}
+
+export interface UsageData {
+  today_count: number;
+  limit: number;
+  plan: string;
+  logs: UsageLog[];
+}
+
+export interface UsageLog {
+  id: string;
+  action: string;
+  tokens_used: number;
+  created_at: string;
+}
+
+export interface AIRequest {
+  text: string;
+  action: "summarize" | "rewrite" | "expand";
+  tone?: "professional" | "casual" | "concise";
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
