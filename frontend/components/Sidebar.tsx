@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Sparkles,
   LayoutDashboard,
+  Clock,
   CreditCard,
   Settings,
   LogOut,
@@ -19,6 +20,11 @@ const navItems = [
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    label: "History",
+    href: "/history",
+    icon: Clock,
   },
   {
     label: "Billing",

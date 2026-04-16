@@ -19,8 +19,10 @@ import {
   Copy,
   Check,
   RotateCcw,
+  Save,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { SaveDocumentDialog } from "@/components/SaveDocumentDialog";
 
 interface AiToolPanelProps {
   onLimitReached: () => void;
@@ -42,6 +44,7 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
   const [action, setAction] = useState<Action>("summarize");
   const [tone, setTone] = useState<Tone | undefined>(undefined);
   const [copied, setCopied] = useState(false);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const handleSubmit = useCallback(async () => {
@@ -207,14 +210,25 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium">Output</h3>
           {outputText && (
-            <Button variant="ghost" size="sm" onClick={handleCopy}>
-              {copied ? (
-                <Check className="h-3 w-3 mr-1" />
-              ) : (
-                <Copy className="h-3 w-3 mr-1" />
-              )}
-              {copied ? "Copied!" : "Copy"}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSaveDialogOpen(true)}
+                disabled={isLoading}
+              >
+                <Save className="h-3 w-3 mr-1" />
+                Save
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleCopy}>
+                {copied ? (
+                  <Check className="h-3 w-3 mr-1" />
+                ) : (
+                  <Copy className="h-3 w-3 mr-1" />
+                )}
+                {copied ? "Copied!" : "Copy"}
+              </Button>
+            </div>
           )}
         </div>
         <Card className="min-h-[300px]">
@@ -241,6 +255,14 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
           </CardContent>
         </Card>
       </div>
+      <SaveDocumentDialog
+        open={saveDialogOpen}
+        onOpenChange={setSaveDialogOpen}
+        inputText={inputText}
+        outputText={outputText}
+        action={action}
+        tone={tone}
+      />
     </div>
   );
 }

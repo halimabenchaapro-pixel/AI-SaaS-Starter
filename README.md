@@ -26,13 +26,53 @@ Stripe payments, and usage-based access control.
 ![Settings - Danger Zone](screenshots/settings-danger.png)
 
 ## Features
-- Summarize, rewrite, and expand any text with Claude AI
-- Real-time streaming AI responses
+
+### AI Text Tools
+- **Summarize** — Condense text into concise summaries
+- **Rewrite** — Improve clarity and flow while preserving meaning
+- **Expand** — Add detail, examples, and depth to text
+- Real-time streaming AI responses (Server-Sent Events)
+- Tone customization (professional, casual, concise)
+- Demo mode for testing without an API key
+
+### Document History
+- Save AI-generated results with a custom title
+- Browse saved documents in a searchable card grid
+- View full input/output side by side
+- Inline title editing and delete with confirmation
+- Paginated results
+
+### Authentication & Accounts
+- Email/password registration and login
+- JWT-based authentication with protected routes
+- Profile management (name, password change)
+- Account deletion with cascade cleanup
+
+### Billing & Usage
 - Free tier (10 requests/day) + Pro tier (unlimited, $9/month)
-- Stripe checkout and subscription management
-- JWT authentication with protected routes
-- Profile management and account deletion
-- Tone customization for AI responses
+- Stripe Checkout for seamless upgrades
+- Stripe Customer Portal for subscription management
+- Webhook-driven subscription lifecycle (create, update, cancel)
+- Daily usage tracking and rate limiting
+
+### Roadmap
+- [ ] Password reset flow (forgot password via email)
+- [ ] httpOnly cookie authentication (move JWT from localStorage)
+- [ ] More AI tools (grammar check, translate, tone change, generate from prompt, extract key points, headline generator)
+- [ ] Multi-step AI workflows (chain actions into pipelines)
+- [ ] Dark mode
+- [ ] Rate limiting on auth endpoints
+- [ ] Email verification on signup
+- [ ] Middle pricing tier (Starter plan)
+- [ ] Usage analytics dashboard with charts
+- [ ] Referral system
+- [ ] Keyboard shortcuts
+- [ ] Export options (PDF, Markdown, DOCX)
+- [ ] Improved mobile responsiveness
+- [ ] Landing page improvements (testimonials, live demo, comparison table, FAQ)
+- [ ] Test suites (pytest for backend, Jest/Vitest for frontend)
+- [ ] Toast notification system
+- [ ] Structured logging and error monitoring (Sentry)
 
 ## Tech Stack
 Next.js 14 · FastAPI · PostgreSQL · Claude API · Stripe · Docker
@@ -95,7 +135,7 @@ App runs at http://localhost:3000 · API at http://localhost:8000/docs
 ### Running Migrations
 ```bash
 cd backend
-alembic upgrade head
+alembic -c alembic/alembic.ini upgrade head
 ```
 
 ## Architecture
@@ -110,6 +150,15 @@ alembic upgrade head
        │                   │
        └───────────────────┴──▶ Stripe (Payments)
 ```
+
+## Database Schema
+
+| Table | Description |
+|---|---|
+| `users` | User accounts (email, password, profile) |
+| `subscriptions` | Stripe subscription state per user |
+| `usage_logs` | Per-request usage tracking for rate limiting |
+| `saved_documents` | User-saved AI input/output pairs with title, action, and tone |
 
 ## Deployment
 
@@ -150,3 +199,10 @@ npx vercel --prod
 - `PUT /users/me` — Update profile
 - `GET /users/usage` — Get usage stats
 - `DELETE /users/me` — Delete account
+
+### Documents
+- `POST /documents` — Save a document
+- `GET /documents` — List documents (supports `?search=`, `?offset=`, `?limit=`)
+- `GET /documents/{id}` — Get a single document
+- `PUT /documents/{id}` — Update a document
+- `DELETE /documents/{id}` — Delete a document

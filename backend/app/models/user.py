@@ -33,3 +33,6 @@ class User(Base):
     usage_logs: Mapped[List["UsageLog"]] = relationship(
         back_populates="user", lazy="selectin"
     )
+    saved_documents: Mapped[List["SavedDocument"]] = relationship(
+        back_populates="user", lazy="noload"
+    )

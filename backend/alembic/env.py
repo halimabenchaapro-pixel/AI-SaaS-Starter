@@ -10,7 +10,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.database import Base
-from app.models import User, Subscription, UsageLog  # noqa: F401
+from app.models import User, Subscription, UsageLog, SavedDocument  # noqa: F401
 from app.config import settings
 
 config = context.config

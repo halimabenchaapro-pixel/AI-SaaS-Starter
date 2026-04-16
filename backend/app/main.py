@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import auth, ai, billing, users
+from app.routers import auth, ai, billing, users, documents
 
 app = FastAPI(
     title="ScribeAI API",
@@ -23,6 +23,7 @@ app.include_router(auth.router)
 app.include_router(ai.router)
 app.include_router(billing.router)
 app.include_router(users.router)
+app.include_router(documents.router)
 
 
 @app.get("/")

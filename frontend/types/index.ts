@@ -41,3 +41,19 @@ export interface TokenResponse {
   token_type: string;
   user: User;
 }
+
+export interface SavedDocument {
+  id: string;
+  title: string;
+  input_text: string;
+  output_text: string;
+  action: "summarize" | "rewrite" | "expand";
+  tone: "professional" | "casual" | "concise" | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedDocumentsResponse {
+  documents: SavedDocument[];
+  total: number;
+}
