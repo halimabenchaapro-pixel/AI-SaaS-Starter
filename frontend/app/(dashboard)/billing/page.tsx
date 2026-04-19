@@ -22,13 +22,18 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(false);
 
   const plan = user?.subscription?.plan || "free";
-  const isPro = plan === "pro";
+  const isPaid = plan === "pro" || plan === "starter";
 
-  const handleUpgrade = async () => {
+  const priceIds: Record<string, string> = {
+    starter: process.env.NEXT_PUBLIC_STRIPE_STARTER_PRICE_ID || "",
+    pro: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || "",
+  };
+
+  const handleUpgrade = async (tier: string = "pro") => {
     setLoading(true);
     try {
       const { data } = await api.post("/billing/create-checkout", {
-        price_id: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID || "",
+        price_id: priceIds[tier] || priceIds.pro,
       });
       window.location.href = data.checkout_url;
     } catch {
@@ -69,14 +74,16 @@ export default function BillingPage() {
                 Current Plan
               </CardTitle>
               <CardDescription>
-                {isPro
-                  ? "You have unlimited access to all features"
+                {isPaid
+                  ? plan === "pro"
+                    ? "You have unlimited access to all features"
+                    : "You have 100 requests per day"
                   : "Free plan with 10 requests per day"}
               </CardDescription>
             </div>
             <Badge
               className={
-                isPro
+                isPaid
                   ? "bg-green-600 hover:bg-green-700"
                   : "bg-secondary text-secondary-foreground"
               }
@@ -92,7 +99,7 @@ export default function BillingPage() {
               <p className="text-2xl font-bold">
                 {usage?.today_count || 0}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  {isPro ? "requests" : `/ ${usage?.limit || 10}`}
+                  {isPaid ? "requests" : `/ ${usage?.limit || 10}`}
                 </span>
               </p>
             </div>
@@ -108,7 +115,7 @@ export default function BillingPage() {
             </div>
           </div>
 
-          {isPro && (
+          {isPaid && (
             <Button
               className="mt-4"
               variant="outline"

@@ -32,8 +32,18 @@ export interface UsageLog {
 
 export interface AIRequest {
   text: string;
-  action: "summarize" | "rewrite" | "expand";
+  action:
+    | "summarize"
+    | "rewrite"
+    | "expand"
+    | "grammar"
+    | "translate"
+    | "change_tone"
+    | "generate"
+    | "key_points"
+    | "headline";
   tone?: "professional" | "casual" | "concise";
+  target_language?: string;
 }
 
 export interface TokenResponse {

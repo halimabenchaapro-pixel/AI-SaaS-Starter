@@ -20,7 +20,7 @@ import api from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setUser, setAccessToken } = useAppStore();
+  const { setUser } = useAppStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +33,6 @@ export default function LoginPage() {
 
     try {
       const { data } = await api.post("/auth/login", { email, password });
-      setAccessToken(data.access_token);
       setUser(data.user);
       router.push("/dashboard");
     } catch (err: any) {
@@ -76,7 +75,15 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs text-primary hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <Input
                 id="password"
                 type="password"

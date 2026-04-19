@@ -17,6 +17,10 @@ async def check_usage_limit(user_id: str, plan: str, db: AsyncSession) -> bool:
         .where(func.date(UsageLog.created_at) == today_start)
     )
     count = result.scalar()
+
+    if plan == "starter":
+        return count < settings.STARTER_TIER_DAILY_LIMIT
+
     return count < settings.FREE_TIER_DAILY_LIMIT
 
 

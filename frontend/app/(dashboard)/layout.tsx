@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/Sidebar";
-import { useAppStore } from "@/store/appStore";
 import { useUser } from "@/hooks/useUser";
 import { Loader2 } from "lucide-react";
 
@@ -13,15 +11,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { accessToken } = useAppStore();
   const { isLoading, error } = useUser();
-
-  useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (!token && !accessToken) {
-      router.push("/login");
-    }
-  }, [accessToken, router]);
 
   if (isLoading) {
     return (

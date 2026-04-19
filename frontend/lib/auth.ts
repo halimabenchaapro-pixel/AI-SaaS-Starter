@@ -22,15 +22,6 @@ export async function registerUser(
   return data;
 }
 
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("access_token");
-}
-
-export function setStoredToken(token: string) {
-  localStorage.setItem("access_token", token);
-}
-
-export function clearStoredToken() {
-  localStorage.removeItem("access_token");
+export async function logoutUser(): Promise<void> {
+  await api.post("/auth/logout");
 }

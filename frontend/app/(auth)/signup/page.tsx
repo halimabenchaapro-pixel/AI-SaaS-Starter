@@ -20,7 +20,7 @@ import api from "@/lib/api";
 
 export default function SignupPage() {
   const router = useRouter();
-  const { setUser, setAccessToken } = useAppStore();
+  const { setUser } = useAppStore();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +38,6 @@ export default function SignupPage() {
         password,
         full_name: fullName,
       });
-      setAccessToken(data.access_token);
       setUser(data.user);
       router.push("/dashboard");
     } catch (err: any) {

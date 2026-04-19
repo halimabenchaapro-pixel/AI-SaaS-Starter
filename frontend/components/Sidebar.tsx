@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useAppStore } from "@/store/appStore";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navItems = [
   {
@@ -91,6 +92,7 @@ export function Sidebar() {
             </p>
           </div>
         )}
+        <ThemeToggle />
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 text-muted-foreground"

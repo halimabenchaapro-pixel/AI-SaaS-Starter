@@ -20,6 +20,12 @@ import {
   Check,
   RotateCcw,
   Save,
+  SpellCheck,
+  Languages,
+  Palette,
+  Sparkles,
+  List,
+  Heading,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { SaveDocumentDialog } from "@/components/SaveDocumentDialog";
@@ -28,13 +34,46 @@ interface AiToolPanelProps {
   onLimitReached: () => void;
 }
 
-type Action = "summarize" | "rewrite" | "expand";
+type Action =
+  | "summarize"
+  | "rewrite"
+  | "expand"
+  | "grammar"
+  | "translate"
+  | "change_tone"
+  | "generate"
+  | "key_points"
+  | "headline";
+
 type Tone = "professional" | "casual" | "concise";
 
 const actions: { value: Action; label: string; icon: React.ReactNode }[] = [
   { value: "summarize", label: "Summarize", icon: <FileText className="h-4 w-4" /> },
   { value: "rewrite", label: "Rewrite", icon: <Pencil className="h-4 w-4" /> },
   { value: "expand", label: "Expand", icon: <Expand className="h-4 w-4" /> },
+  { value: "grammar", label: "Grammar", icon: <SpellCheck className="h-4 w-4" /> },
+  { value: "translate", label: "Translate", icon: <Languages className="h-4 w-4" /> },
+  { value: "change_tone", label: "Change Tone", icon: <Palette className="h-4 w-4" /> },
+  { value: "generate", label: "Generate", icon: <Sparkles className="h-4 w-4" /> },
+  { value: "key_points", label: "Key Points", icon: <List className="h-4 w-4" /> },
+  { value: "headline", label: "Headlines", icon: <Heading className="h-4 w-4" /> },
+];
+
+const languages = [
+  "English",
+  "Spanish",
+  "French",
+  "German",
+  "Arabic",
+  "Chinese",
+  "Japanese",
+  "Portuguese",
+  "Russian",
+  "Hindi",
+  "Korean",
+  "Italian",
+  "Dutch",
+  "Turkish",
 ];
 
 export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
@@ -43,6 +82,7 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [action, setAction] = useState<Action>("summarize");
   const [tone, setTone] = useState<Tone | undefined>(undefined);
+  const [targetLanguage, setTargetLanguage] = useState("English");
   const [copied, setCopied] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -54,16 +94,20 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
     setIsLoading(true);
 
     try {
-      const token = localStorage.getItem("access_token");
+      const body: Record<string, unknown> = { text: inputText, action, tone };
+      if (action === "translate") {
+        body.target_language = targetLanguage;
+      }
+
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/ai/generate`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ text: inputText, action, tone }),
+          credentials: "include",
+          body: JSON.stringify(body),
         }
       );
 
@@ -104,7 +148,6 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
                 setOutputText(fullText);
               }
               if (data.done) {
-                // Refresh usage count
                 queryClient.invalidateQueries({ queryKey: ["usage"] });
               }
             } catch {
@@ -118,7 +161,7 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [inputText, action, tone, isLoading, onLimitReached, queryClient]);
+  }, [inputText, action, tone, targetLanguage, isLoading, onLimitReached, queryClient]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(outputText);
@@ -130,6 +173,8 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
     setInputText("");
     setOutputText("");
   };
+
+  const currentAction = actions.find((a) => a.value === action);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -143,7 +188,11 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
           </Button>
         </div>
         <Textarea
-          placeholder="Paste your text here..."
+          placeholder={
+            action === "generate"
+              ? "Enter a topic or prompt to generate content..."
+              : "Paste your text here..."
+          }
           className="min-h-[300px] resize-none"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
@@ -164,22 +213,49 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
           ))}
         </div>
 
-        {/* Tone Selector */}
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">Tone:</span>
-          <Select
-            value={tone || ""}
-            onValueChange={(v) => setTone(v as Tone || undefined)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Default" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="professional">Professional</SelectItem>
-              <SelectItem value="casual">Casual</SelectItem>
-              <SelectItem value="concise">Concise</SelectItem>
-            </SelectContent>
-          </Select>
+        {/* Options Row */}
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* Tone Selector — shown for most actions */}
+          {action !== "grammar" && action !== "translate" && action !== "key_points" && action !== "headline" && (
+            <>
+              <span className="text-sm text-muted-foreground">Tone:</span>
+              <Select
+                value={tone || ""}
+                onValueChange={(v) => setTone(v as Tone || undefined)}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Default" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="professional">Professional</SelectItem>
+                  <SelectItem value="casual">Casual</SelectItem>
+                  <SelectItem value="concise">Concise</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          )}
+
+          {/* Language Selector — shown only for translate */}
+          {action === "translate" && (
+            <>
+              <span className="text-sm text-muted-foreground">To:</span>
+              <Select
+                value={targetLanguage}
+                onValueChange={setTargetLanguage}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((lang) => (
+                    <SelectItem key={lang} value={lang}>
+                      {lang}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
         </div>
 
         {/* Submit */}
@@ -196,10 +272,8 @@ export function AiToolPanel({ onLimitReached }: AiToolPanelProps) {
             </>
           ) : (
             <>
-              {actions.find((a) => a.value === action)?.icon}
-              <span className="ml-2">
-                {actions.find((a) => a.value === action)?.label} Text
-              </span>
+              {currentAction?.icon}
+              <span className="ml-2">{currentAction?.label}</span>
             </>
           )}
         </Button>

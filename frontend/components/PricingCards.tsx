@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 interface PricingCardsProps {
   currentPlan?: string;
-  onUpgrade?: () => void;
+  onUpgrade?: (plan: string) => void;
   onManage?: () => void;
 }
 
@@ -27,12 +27,29 @@ const plans = [
     description: "Perfect for trying out ScribeAI",
     features: [
       "10 requests per day",
-      "Summarize, rewrite, expand",
+      "3 AI tools (summarize, rewrite, expand)",
       "Standard response speed",
       "Community support",
     ],
     cta: "Get Started",
     popular: false,
+    tier: "free",
+  },
+  {
+    name: "Starter",
+    price: "$4",
+    period: "/month",
+    description: "For regular users who need more capacity",
+    features: [
+      "100 requests per day",
+      "All 9 AI tools",
+      "Standard response speed",
+      "Tone customization",
+      "Email support",
+    ],
+    cta: "Upgrade to Starter",
+    popular: false,
+    tier: "starter",
   },
   {
     name: "Pro",
@@ -41,7 +58,7 @@ const plans = [
     description: "For power users who need unlimited access",
     features: [
       "Unlimited requests",
-      "Summarize, rewrite, expand",
+      "All 9 AI tools",
       "Priority response speed",
       "Tone customization",
       "Priority email support",
@@ -49,6 +66,7 @@ const plans = [
     ],
     cta: "Upgrade to Pro",
     popular: true,
+    tier: "pro",
   },
 ];
 
@@ -58,7 +76,7 @@ export function PricingCards({
   onManage,
 }: PricingCardsProps) {
   return (
-    <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
+    <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
       {plans.map((plan) => {
         const isCurrentPlan =
           currentPlan?.toLowerCase() === plan.name.toLowerCase();
@@ -102,19 +120,25 @@ export function PricingCards({
                   variant="outline"
                   onClick={onManage}
                 >
-                  {plan.name === "Pro" ? "Manage Subscription" : "Current Plan"}
+                  {plan.tier !== "free"
+                    ? "Manage Subscription"
+                    : "Current Plan"}
                 </Button>
               ) : (
                 <Button
                   className="w-full"
                   variant={plan.popular ? "default" : "outline"}
-                  onClick={plan.popular ? onUpgrade : undefined}
-                  asChild={!plan.popular}
+                  onClick={
+                    plan.tier !== "free"
+                      ? () => onUpgrade?.(plan.tier)
+                      : undefined
+                  }
+                  asChild={plan.tier === "free"}
                 >
-                  {plan.popular ? (
-                    plan.cta
-                  ) : (
+                  {plan.tier === "free" ? (
                     <a href="/signup">{plan.cta}</a>
+                  ) : (
+                    plan.cta
                   )}
                 </Button>
               )}

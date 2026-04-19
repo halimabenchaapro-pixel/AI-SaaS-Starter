@@ -8,7 +8,11 @@ class DocumentCreate(BaseModel):
     title: str
     input_text: str
     output_text: str
-    action: Literal["summarize", "rewrite", "expand"]
+    action: Literal[
+        "summarize", "rewrite", "expand",
+        "grammar", "translate", "change_tone",
+        "generate", "key_points", "headline",
+    ]
     tone: Optional[Literal["professional", "casual", "concise"]] = None
 
 

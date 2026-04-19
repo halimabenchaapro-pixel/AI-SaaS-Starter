@@ -15,7 +15,17 @@ class Settings(BaseSettings):
     STRIPE_PRO_PRICE_ID: str = ""
 
     FREE_TIER_DAILY_LIMIT: int = 10
+    STARTER_TIER_DAILY_LIMIT: int = 100
+    STRIPE_STARTER_PRICE_ID: str = ""
     CORS_ORIGINS: str = '["http://localhost:3000"]'
+
+    FRONTEND_URL: str = "http://localhost:3000"
+    SMTP_HOST: str = "placeholder"
+    SMTP_PORT: int = 587
+    SMTP_TLS: bool = True
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "noreply@scribeai.com"
 
     @property
     def cors_origins_list(self) -> List[str]:

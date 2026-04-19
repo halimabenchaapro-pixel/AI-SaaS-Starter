@@ -57,9 +57,16 @@ async def get_usage(
     plan = current_user.subscription.plan if current_user.subscription else "free"
     stats = await get_usage_stats(str(current_user.id), db)
 
+    if plan == "pro":
+        limit = -1
+    elif plan == "starter":
+        limit = settings.STARTER_TIER_DAILY_LIMIT
+    else:
+        limit = settings.FREE_TIER_DAILY_LIMIT
+
     return UsageResponse(
         today_count=stats["today_count"],
-        limit=settings.FREE_TIER_DAILY_LIMIT if plan == "free" else -1,
+        limit=limit,
         plan=plan,
         logs=stats["logs"],
     )
